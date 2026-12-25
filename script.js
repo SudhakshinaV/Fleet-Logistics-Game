@@ -1,6 +1,8 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const hudShips = document.getElementById("hudShips");
+
 const homePort = {
   x: 0,
   y: 120,
@@ -13,6 +15,12 @@ const destinations = [
   { x: 800, y: 55, width: 130, height: 110, label: "PORT ALPHA", color: "#22c55e" },
   { x: 800, y: 225, width: 130, height: 110, label: "PORT BETA", color: "#f59e0b" },
   { x: 800, y: 395, width: 130, height: 110, label: "PORT GAMMA", color: "#a855f7" }
+];
+
+const ships = [
+  { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED" },
+  { id: "SHIP-02", x: 148, y: 280, width: 46, height: 22, color: "#fb923c", status: "DOCKED" },
+  { id: "SHIP-03", x: 148, y: 380, width: 46, height: 22, color: "#34d399", status: "DOCKED" }
 ];
 
 function drawOcean() {
@@ -116,10 +124,61 @@ function drawDestinations() {
   });
 }
 
+function drawShip(ship) {
+  ctx.save();
+  ctx.translate(ship.x, ship.y);
+
+  const halfW = ship.width / 2;
+  const halfH = ship.height / 2;
+
+  // Ship hull (pointed bow facing right)
+  ctx.fillStyle = "#e2e8f0";
+  ctx.beginPath();
+  ctx.moveTo(-halfW, -halfH);
+  ctx.lineTo(halfW - 10, -halfH);
+  ctx.lineTo(halfW, 0);
+  ctx.lineTo(halfW - 10, halfH);
+  ctx.lineTo(-halfW, halfH);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Cargo container
+  ctx.fillStyle = ship.color;
+  ctx.fillRect(-halfW + 12, -halfH + 4, 18, ship.height - 8);
+
+  // Bridge / cabin
+  ctx.fillStyle = "#334155";
+  ctx.fillRect(-halfW + 3, -halfH + 5, 7, ship.height - 10);
+
+  // Unique ship ID label
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(ship.id, 0, -halfH - 6);
+
+  ctx.restore();
+}
+
+function drawShips() {
+  ships.forEach(drawShip);
+}
+
+function updateHUD() {
+  if (hudShips) {
+    hudShips.textContent = ships.length;
+  }
+}
+
 function render() {
   drawOcean();
   drawHomePort();
   drawDestinations();
+  drawShips();
+  updateHUD();
 }
 
 render();
