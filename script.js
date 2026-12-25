@@ -14,6 +14,7 @@ const infoShipStatus = document.getElementById("infoShipStatus");
 const infoShipFuel = document.getElementById("infoShipFuel");
 const infoShipRoute = document.getElementById("infoShipRoute");
 const dispatchBtn = document.getElementById("dispatchBtn");
+const restartBtn = document.getElementById("restartBtn");
 
 const homePort = {
   x: 0,
@@ -700,6 +701,12 @@ if (dispatchBtn) {
     if (route) {
       dispatchShip(selectedShip, route);
     }
+  });
+}
+
+if (restartBtn) {
+  restartBtn.addEventListener("click", () => {
+    loadLevel(1);
   });
 }
 

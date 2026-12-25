@@ -121,6 +121,29 @@ body {
   margin-right: 4px;
 }
 
+.ship-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.restart-btn {
+  padding: 7px 14px;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  background-color: #1e293b;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.restart-btn:hover {
+  background-color: #334155;
+}
+
 .dispatch-btn {
   padding: 7px 16px;
   border: none;
