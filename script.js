@@ -422,11 +422,35 @@ function dispatchShip(ship, route) {
   return true;
 }
 
+function checkShipBlockerCollision(ship, blocker) {
+  const shipLeft = ship.x - ship.width / 2;
+  const shipRight = ship.x + ship.width / 2;
+  const shipTop = ship.y - ship.height / 2;
+  const shipBottom = ship.y + ship.height / 2;
+
+  return (
+    shipRight > blocker.x &&
+    shipLeft < blocker.x + blocker.width &&
+    shipBottom > blocker.y &&
+    shipTop < blocker.y + blocker.height
+  );
+}
+
 function updateShips() {
   let anyInTransit = false;
 
-  ships.forEach((ship) => {
+  ships.forEach((ship, index) => {
     if (ship.status !== "IN TRANSIT") return;
+
+    const hitBlocker = blockers.find((b) => checkShipBlockerCollision(ship, b));
+    if (hitBlocker) {
+      ship.status = "DOCKED";
+      ship.x = 148;
+      ship.y = currentLevel === 1 ? 180 + index * 100 : 160 + index * 80;
+      ship.waypointIndex = 0;
+      statusMessage = `BLOCKED! ${ship.id} HIT HAZARD & RETURNED`;
+      return;
+    }
 
     const route = routes.find((r) => r.id === ship.assignedRouteId);
     if (!route) return;
