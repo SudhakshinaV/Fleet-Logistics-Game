@@ -2,6 +2,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const hudShips = document.getElementById("hudShips");
+const hudStatus = document.getElementById("hudStatus");
 
 const homePort = {
   x: 0,
@@ -12,10 +13,48 @@ const homePort = {
 };
 
 const destinations = [
-  { x: 800, y: 55, width: 130, height: 110, label: "PORT ALPHA", color: "#22c55e" },
-  { x: 800, y: 225, width: 130, height: 110, label: "PORT BETA", color: "#f59e0b" },
-  { x: 800, y: 395, width: 130, height: 110, label: "PORT GAMMA", color: "#a855f7" }
+  { id: "alpha", x: 800, y: 55, width: 130, height: 110, label: "PORT ALPHA", color: "#22c55e" },
+  { id: "beta", x: 800, y: 225, width: 130, height: 110, label: "PORT BETA", color: "#f59e0b" },
+  { id: "gamma", x: 800, y: 395, width: 130, height: 110, label: "PORT GAMMA", color: "#a855f7" }
 ];
+
+const routes = [
+  {
+    id: "route-alpha",
+    destinationId: "alpha",
+    name: "PORT ALPHA",
+    color: "#22c55e",
+    points: [
+      { x: 175, y: 180 },
+      { x: 460, y: 120 },
+      { x: 800, y: 110 }
+    ]
+  },
+  {
+    id: "route-beta",
+    destinationId: "beta",
+    name: "PORT BETA",
+    color: "#f59e0b",
+    points: [
+      { x: 175, y: 280 },
+      { x: 480, y: 280 },
+      { x: 800, y: 280 }
+    ]
+  },
+  {
+    id: "route-gamma",
+    destinationId: "gamma",
+    name: "PORT GAMMA",
+    color: "#a855f7",
+    points: [
+      { x: 175, y: 380 },
+      { x: 460, y: 440 },
+      { x: 800, y: 450 }
+    ]
+  }
+];
+
+let selectedRouteId = routes[0].id;
 
 const ships = [
   { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED" },
@@ -97,6 +136,46 @@ function drawHomePort() {
   ctx.fillText(homePort.label, homePort.x + homePort.width / 2, homePort.y - 12);
 }
 
+function drawRoutes() {
+  routes.forEach((route) => {
+    const isSelected = route.id === selectedRouteId;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(route.points[0].x, route.points[0].y);
+    for (let i = 1; i < route.points.length; i++) {
+      ctx.lineTo(route.points[i].x, route.points[i].y);
+    }
+
+    ctx.strokeStyle = route.color;
+    ctx.lineWidth = isSelected ? 3.5 : 2;
+    ctx.globalAlpha = isSelected ? 0.95 : 0.4;
+    ctx.setLineDash(isSelected ? [10, 6] : [6, 8]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Waypoint & destination markers
+    route.points.forEach((pt, index) => {
+      const isDest = index === route.points.length - 1;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, isDest ? 6 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = isDest ? route.color : "#f8fafc";
+      ctx.globalAlpha = isSelected ? 1 : 0.55;
+      ctx.fill();
+
+      if (isDest && isSelected) {
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
+        ctx.strokeStyle = route.color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+
+    ctx.restore();
+  });
+}
+
 function drawDestinations() {
   destinations.forEach((dest) => {
     // Island / terminal base
@@ -171,10 +250,42 @@ function updateHUD() {
   if (hudShips) {
     hudShips.textContent = ships.length;
   }
+  if (hudStatus) {
+    const activeRoute = routes.find((r) => r.id === selectedRouteId);
+    hudStatus.textContent = activeRoute ? `ROUTE: ${activeRoute.name}` : "READY";
+  }
 }
+
+function getCanvasCoords(event) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  return {
+    x: (event.clientX - rect.left) * scaleX,
+    y: (event.clientY - rect.top) * scaleY
+  };
+}
+
+canvas.addEventListener("click", (event) => {
+  const { x, y } = getCanvasCoords(event);
+
+  // Check if user clicked on a destination port
+  const clickedDest = destinations.find(
+    (d) => x >= d.x && x <= d.x + d.width && y >= d.y && y <= d.y + d.height
+  );
+
+  if (clickedDest) {
+    const matchingRoute = routes.find((r) => r.destinationId === clickedDest.id);
+    if (matchingRoute) {
+      selectedRouteId = matchingRoute.id;
+      render();
+    }
+  }
+});
 
 function render() {
   drawOcean();
+  drawRoutes();
   drawHomePort();
   drawDestinations();
   drawShips();
