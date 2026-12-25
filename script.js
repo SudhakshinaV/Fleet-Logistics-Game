@@ -1,7 +1,9 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const hudLevel = document.getElementById("hudLevel");
 const hudScore = document.getElementById("hudScore");
+const hudFuel = document.getElementById("hudFuel");
 const hudCredits = document.getElementById("hudCredits");
 const hudDeliveries = document.getElementById("hudDeliveries");
 const hudShips = document.getElementById("hudShips");
@@ -567,14 +569,21 @@ function animate(now = performance.now()) {
 }
 
 function updateHUD() {
+  if (hudLevel) {
+    hudLevel.textContent = currentLevel;
+  }
   if (hudScore) {
     hudScore.textContent = score.toLocaleString();
+  }
+  if (hudFuel) {
+    const totalFuel = ships.reduce((sum, s) => sum + s.fuel, 0);
+    hudFuel.textContent = totalFuel;
   }
   if (hudCredits) {
     hudCredits.textContent = `$${credits.toLocaleString()}`;
   }
   if (hudDeliveries) {
-    hudDeliveries.textContent = deliveries;
+    hudDeliveries.textContent = `${deliveries}/${requiredDeliveries}`;
   }
   if (hudShips) {
     hudShips.textContent = ships.length;
