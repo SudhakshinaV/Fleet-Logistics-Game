@@ -72,7 +72,11 @@ let selectedShipId = "SHIP-01";
 let statusMessage = null;
 let animationRunning = false;
 let credits = 1000;
+let credits = 1000;
 let deliveries = 0;
+let currentLevel = 1;
+let requiredDeliveries = 3;
+let blockers = [];
 
 const ships = [
   { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
@@ -331,6 +335,67 @@ function assignShipToRoute(ship, route) {
   return true;
 }
 
+function loadLevel(level) {
+  currentLevel = level;
+  deliveries = 0;
+  statusMessage = level === 1 ? "LEVEL 1: TRAINING" : "LEVEL 2: AVOID MOVING HAZARDS";
+
+  if (level === 2) {
+    requiredDeliveries = 4;
+
+    if (!destinations.find((d) => d.id === "delta")) {
+      destinations.push({
+        id: "delta",
+        x: 800,
+        y: 475,
+        width: 130,
+        height: 70,
+        label: "PORT DELTA",
+        color: "#ec4899"
+      });
+    }
+
+    if (!routes.find((r) => r.id === "route-delta")) {
+      routes.push({
+        id: "route-delta",
+        destinationId: "delta",
+        name: "PORT DELTA",
+        color: "#ec4899",
+        fuelCost: 55,
+        reward: 350,
+        points: [
+          { x: 175, y: 420 },
+          { x: 460, y: 495 },
+          { x: 800, y: 510 }
+        ]
+      });
+    }
+
+    ships.length = 0;
+    ships.push(
+      { id: "SHIP-01", x: 148, y: 160, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-02", x: 148, y: 240, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 80, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-03", x: 148, y: 320, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 75, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-04", x: 148, y: 400, width: 46, height: 22, color: "#f472b6", status: "DOCKED", fuel: 90, maxFuel: 100, assignedRouteId: null }
+    );
+
+    blockers = [
+      { x: 360, y: 140, width: 32, height: 56, vy: 1.8, minY: 60, maxY: 440 },
+      { x: 610, y: 380, width: 32, height: 56, vy: -2.1, minY: 60, maxY: 440 }
+    ];
+
+    selectedShipId = "SHIP-01";
+    selectedRouteId = routes[0].id;
+
+    if (!animationRunning) {
+      animationRunning = true;
+      requestAnimationFrame(animate);
+    }
+  }
+
+  render();
+}
+
 function canDispatchShip(ship, route) {
   return ship.status === "DOCKED" && ship.fuel >= route.fuelCost;
 }
@@ -401,11 +466,41 @@ function updateShips() {
   return anyInTransit;
 }
 
+function updateBlockers() {
+  blockers.forEach((b) => {
+    b.y += b.vy;
+    if (b.y <= b.minY || b.y + b.height >= b.maxY) {
+      b.vy *= -1;
+    }
+  });
+}
+
+function drawBlockers() {
+  blockers.forEach((b) => {
+    ctx.save();
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.roundRect(b.x, b.y, b.width, b.height, 6);
+    ctx.fill();
+
+    ctx.strokeStyle = "#fca5a5";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fef2f2";
+    ctx.font = "bold 9px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("HAZARD", b.x + b.width / 2, b.y + b.height / 2 + 3);
+    ctx.restore();
+  });
+}
+
 function animate() {
   const anyInTransit = updateShips();
+  updateBlockers();
   render();
 
-  if (anyInTransit) {
+  if (anyInTransit || blockers.length > 0) {
     requestAnimationFrame(animate);
   } else {
     animationRunning = false;
@@ -454,6 +549,11 @@ function getCanvasCoords(event) {
 
 canvas.addEventListener("click", (event) => {
   const { x, y } = getCanvasCoords(event);
+
+  if (deliveries >= requiredDeliveries && currentLevel === 1) {
+    loadLevel(2);
+    return;
+  }
 
   // Check if user clicked on a destination port
   const clickedDest = destinations.find(
@@ -522,7 +622,7 @@ function drawInstructions() {
 }
 
 function drawVictoryScreen() {
-  if (deliveries < ships.length) return;
+  if (deliveries < requiredDeliveries) return;
 
   ctx.save();
   ctx.fillStyle = "rgba(6, 19, 31, 0.72)";
@@ -554,7 +654,11 @@ function drawVictoryScreen() {
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "13px system-ui, -apple-system, sans-serif";
-  ctx.fillText("All fleet logistics objectives achieved.", canvas.width / 2, boxY + 172);
+  ctx.fillText(
+    currentLevel === 1 ? "Click anywhere on this card to start Level 2!" : "All fleet logistics objectives achieved.",
+    canvas.width / 2,
+    boxY + 172
+  );
   ctx.restore();
 }
 
@@ -563,6 +667,7 @@ function render() {
   drawRoutes();
   drawHomePort();
   drawDestinations();
+  drawBlockers();
   drawShips();
   drawInstructions();
   drawVictoryScreen();
