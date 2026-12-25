@@ -380,10 +380,10 @@ function loadLevel(level) {
 
     ships.length = 0;
     ships.push(
-      { id: "SHIP-01", x: 148, y: 160, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
-      { id: "SHIP-02", x: 148, y: 240, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 80, maxFuel: 100, assignedRouteId: null },
-      { id: "SHIP-03", x: 148, y: 320, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 75, maxFuel: 100, assignedRouteId: null },
-      { id: "SHIP-04", x: 148, y: 400, width: 46, height: 22, color: "#f472b6", status: "DOCKED", fuel: 90, maxFuel: 100, assignedRouteId: null }
+      { id: "SHIP-01", x: 148, y: 160, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 55, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-02", x: 148, y: 240, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 40, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-03", x: 148, y: 320, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 60, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-04", x: 148, y: 400, width: 46, height: 22, color: "#f472b6", status: "DOCKED", fuel: 75, maxFuel: 100, assignedRouteId: null }
     );
 
     blockers = [
@@ -675,7 +675,9 @@ function drawInstructions() {
   ctx.font = "12px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(
-    "LEVEL 1 (TRAINING):  1. Click a Ship   →   2. Click a Destination Port   →   3. Click DISPATCH SHIP",
+    currentLevel === 1
+      ? "LEVEL 1 (TRAINING):  1. Click a Ship   →   2. Click a Destination Port   →   3. Click DISPATCH SHIP"
+      : "LEVEL 2: Match ship fuel to route costs & time dispatches around moving hazards!",
     470,
     32
   );
