@@ -1,6 +1,8 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const hudCredits = document.getElementById("hudCredits");
+const hudDeliveries = document.getElementById("hudDeliveries");
 const hudShips = document.getElementById("hudShips");
 const hudStatus = document.getElementById("hudStatus");
 const infoShipId = document.getElementById("infoShipId");
@@ -30,6 +32,7 @@ const routes = [
     name: "PORT ALPHA",
     color: "#22c55e",
     fuelCost: 45,
+    reward: 250,
     points: [
       { x: 175, y: 180 },
       { x: 460, y: 120 },
@@ -42,6 +45,7 @@ const routes = [
     name: "PORT BETA",
     color: "#f59e0b",
     fuelCost: 35,
+    reward: 200,
     points: [
       { x: 175, y: 280 },
       { x: 480, y: 280 },
@@ -54,6 +58,7 @@ const routes = [
     name: "PORT GAMMA",
     color: "#a855f7",
     fuelCost: 70,
+    reward: 400,
     points: [
       { x: 175, y: 380 },
       { x: 460, y: 440 },
@@ -66,6 +71,8 @@ let selectedRouteId = routes[0].id;
 let selectedShipId = "SHIP-01";
 let statusMessage = null;
 let animationRunning = false;
+let credits = 1000;
+let deliveries = 0;
 
 const ships = [
   { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
@@ -378,7 +385,9 @@ function updateShips() {
 
       if (ship.waypointIndex >= route.points.length - 1) {
         ship.status = "ARRIVED";
-        statusMessage = `${ship.id} ARRIVED AT ${route.name}`;
+        deliveries += 1;
+        credits += route.reward;
+        statusMessage = `${ship.id} DELIVERED TO ${route.name} (+$${route.reward})`;
       }
     } else {
       ship.x += (dx / dist) * ship.speed;
@@ -401,6 +410,12 @@ function animate() {
 }
 
 function updateHUD() {
+  if (hudCredits) {
+    hudCredits.textContent = `$${credits.toLocaleString()}`;
+  }
+  if (hudDeliveries) {
+    hudDeliveries.textContent = deliveries;
+  }
   if (hudShips) {
     hudShips.textContent = ships.length;
   }
