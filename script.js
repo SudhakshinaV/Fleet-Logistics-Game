@@ -3,6 +3,11 @@ const ctx = canvas.getContext("2d");
 
 const hudShips = document.getElementById("hudShips");
 const hudStatus = document.getElementById("hudStatus");
+const infoShipId = document.getElementById("infoShipId");
+const infoShipStatus = document.getElementById("infoShipStatus");
+const infoShipFuel = document.getElementById("infoShipFuel");
+const infoShipRoute = document.getElementById("infoShipRoute");
+const dispatchBtn = document.getElementById("dispatchBtn");
 
 const homePort = {
   x: 0,
@@ -58,12 +63,13 @@ const routes = [
 ];
 
 let selectedRouteId = routes[0].id;
+let selectedShipId = "SHIP-01";
 let statusMessage = null;
 
 const ships = [
-  { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100 },
-  { id: "SHIP-02", x: 148, y: 280, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 60, maxFuel: 100 },
-  { id: "SHIP-03", x: 148, y: 380, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 30, maxFuel: 100 }
+  { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
+  { id: "SHIP-02", x: 148, y: 280, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 60, maxFuel: 100, assignedRouteId: null },
+  { id: "SHIP-03", x: 148, y: 380, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 30, maxFuel: 100, assignedRouteId: null }
 ];
 
 function drawOcean() {
@@ -227,6 +233,13 @@ function drawShip(ship) {
   const halfW = ship.width / 2;
   const halfH = ship.height / 2;
 
+  // Selection highlight
+  if (ship.id === selectedShipId) {
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-halfW - 6, -halfH - 6, ship.width + 12, ship.height + 12);
+  }
+
   // Ship hull (pointed bow facing right)
   ctx.fillStyle = "#e2e8f0";
   ctx.beginPath();
@@ -307,6 +320,16 @@ function updateHUD() {
       hudStatus.textContent = activeRoute ? `ROUTE: ${activeRoute.name}` : "READY";
     }
   }
+
+  const selectedShip = ships.find((s) => s.id === selectedShipId);
+  if (selectedShip) {
+    const assignedRoute = routes.find((r) => r.id === selectedShip.assignedRouteId);
+    if (infoShipId) infoShipId.textContent = selectedShip.id;
+    if (infoShipStatus) infoShipStatus.textContent = selectedShip.status;
+    if (infoShipFuel) infoShipFuel.textContent = `${selectedShip.fuel}/${selectedShip.maxFuel}`;
+    if (infoShipRoute) infoShipRoute.textContent = assignedRoute ? assignedRoute.name : "UNASSIGNED";
+    if (dispatchBtn) dispatchBtn.disabled = !assignedRoute || selectedShip.status !== "DOCKED";
+  }
 }
 
 function getCanvasCoords(event) {
@@ -331,28 +354,44 @@ canvas.addEventListener("click", (event) => {
     const matchingRoute = routes.find((r) => r.destinationId === clickedDest.id);
     if (matchingRoute) {
       selectedRouteId = matchingRoute.id;
-      statusMessage = null;
+      const selectedShip = ships.find((s) => s.id === selectedShipId);
+      if (selectedShip && selectedShip.status === "DOCKED") {
+        selectedShip.assignedRouteId = matchingRoute.id;
+        statusMessage = `${selectedShip.id} ASSIGNED TO ${matchingRoute.name}`;
+      } else {
+        statusMessage = null;
+      }
       render();
     }
     return;
   }
 
-  // Check if user clicked on a ship to test dispatch fuel check
+  // Check if user clicked on a ship to select it
   const clickedShip = ships.find(
     (s) =>
-      x >= s.x - s.width / 2 &&
-      x <= s.x + s.width / 2 &&
-      y >= s.y - s.height / 2 &&
-      y <= s.y + s.height / 2
+      x >= s.x - s.width / 2 - 6 &&
+      x <= s.x + s.width / 2 + 6 &&
+      y >= s.y - s.height / 2 - 6 &&
+      y <= s.y + s.height / 2 + 6
   );
 
   if (clickedShip) {
-    const activeRoute = routes.find((r) => r.id === selectedRouteId);
-    if (activeRoute) {
-      dispatchShip(clickedShip, activeRoute);
-    }
+    selectedShipId = clickedShip.id;
+    statusMessage = `SELECTED ${clickedShip.id}`;
+    render();
   }
 });
+
+if (dispatchBtn) {
+  dispatchBtn.addEventListener("click", () => {
+    const selectedShip = ships.find((s) => s.id === selectedShipId);
+    if (!selectedShip || !selectedShip.assignedRouteId) return;
+    const route = routes.find((r) => r.id === selectedShip.assignedRouteId);
+    if (route) {
+      dispatchShip(selectedShip, route);
+    }
+  });
+}
 
 function render() {
   drawOcean();
