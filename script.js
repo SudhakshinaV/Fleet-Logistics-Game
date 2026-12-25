@@ -269,6 +269,17 @@ function drawShip(ship) {
   ctx.textAlign = "center";
   ctx.fillText(ship.id, 0, -halfH - 6);
 
+  // Assigned route indicator badge
+  if (ship.assignedRouteId) {
+    const assignedRoute = routes.find((r) => r.id === ship.assignedRouteId);
+    if (assignedRoute) {
+      ctx.fillStyle = assignedRoute.color;
+      ctx.beginPath();
+      ctx.arc(halfW + 6, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   // Fuel bar below ship
   const barWidth = 44;
   const barHeight = 5;
@@ -289,6 +300,27 @@ function drawShip(ship) {
 
 function drawShips() {
   ships.forEach(drawShip);
+}
+
+function assignShipToRoute(ship, route) {
+  if (!ship || !route) return false;
+
+  if (ship.status !== "DOCKED") {
+    statusMessage = `INVALID: ${ship.id} IS NOT DOCKED`;
+    updateHUD();
+    return false;
+  }
+
+  if (ship.fuel < route.fuelCost) {
+    statusMessage = `INVALID: ${ship.id} NEEDS ${route.fuelCost} FUEL FOR ${route.name}`;
+    updateHUD();
+    return false;
+  }
+
+  ship.assignedRouteId = route.id;
+  statusMessage = `${ship.id} ASSIGNED TO ${route.name}`;
+  render();
+  return true;
 }
 
 function canDispatchShip(ship, route) {
@@ -355,13 +387,12 @@ canvas.addEventListener("click", (event) => {
     if (matchingRoute) {
       selectedRouteId = matchingRoute.id;
       const selectedShip = ships.find((s) => s.id === selectedShipId);
-      if (selectedShip && selectedShip.status === "DOCKED") {
-        selectedShip.assignedRouteId = matchingRoute.id;
-        statusMessage = `${selectedShip.id} ASSIGNED TO ${matchingRoute.name}`;
+      if (selectedShip) {
+        assignShipToRoute(selectedShip, matchingRoute);
       } else {
         statusMessage = null;
+        render();
       }
-      render();
     }
     return;
   }
