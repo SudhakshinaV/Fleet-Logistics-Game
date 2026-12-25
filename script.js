@@ -65,6 +65,7 @@ const routes = [
 let selectedRouteId = routes[0].id;
 let selectedShipId = "SHIP-01";
 let statusMessage = null;
+let animationRunning = false;
 
 const ships = [
   { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
@@ -335,9 +336,68 @@ function dispatchShip(ship, route) {
   }
 
   ship.fuel -= route.fuelCost;
-  statusMessage = `${ship.id} READY FOR ${route.name} (-${route.fuelCost} FUEL)`;
-  render();
+  ship.status = "IN TRANSIT";
+  ship.waypointIndex = 0;
+  ship.speed = 2.4;
+  ship.x = route.points[0].x;
+  ship.y = route.points[0].y;
+  statusMessage = `${ship.id} EN ROUTE TO ${route.name}`;
+
+  if (!animationRunning) {
+    animationRunning = true;
+    requestAnimationFrame(animate);
+  }
   return true;
+}
+
+function updateShips() {
+  let anyInTransit = false;
+
+  ships.forEach((ship) => {
+    if (ship.status !== "IN TRANSIT") return;
+
+    const route = routes.find((r) => r.id === ship.assignedRouteId);
+    if (!route) return;
+
+    const target = route.points[ship.waypointIndex + 1];
+    if (!target) {
+      ship.status = "ARRIVED";
+      statusMessage = `${ship.id} ARRIVED AT ${route.name}`;
+      return;
+    }
+
+    anyInTransit = true;
+    const dx = target.x - ship.x;
+    const dy = target.y - ship.y;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist <= ship.speed) {
+      ship.x = target.x;
+      ship.y = target.y;
+      ship.waypointIndex += 1;
+
+      if (ship.waypointIndex >= route.points.length - 1) {
+        ship.status = "ARRIVED";
+        statusMessage = `${ship.id} ARRIVED AT ${route.name}`;
+      }
+    } else {
+      ship.x += (dx / dist) * ship.speed;
+      ship.y += (dy / dist) * ship.speed;
+    }
+  });
+
+  return anyInTransit;
+}
+
+function animate() {
+  const anyInTransit = updateShips();
+  render();
+
+  if (anyInTransit) {
+    requestAnimationFrame(animate);
+  } else {
+    animationRunning = false;
+  }
 }
 
 function updateHUD() {
