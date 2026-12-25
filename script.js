@@ -1,6 +1,7 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const hudScore = document.getElementById("hudScore");
 const hudCredits = document.getElementById("hudCredits");
 const hudDeliveries = document.getElementById("hudDeliveries");
 const hudShips = document.getElementById("hudShips");
@@ -74,6 +75,7 @@ let statusMessage = null;
 let animationRunning = false;
 let credits = 1000;
 let credits = 1000;
+let score = 0;
 let deliveries = 0;
 let currentLevel = 1;
 let requiredDeliveries = 3;
@@ -322,13 +324,15 @@ function assignShipToRoute(ship, route) {
   if (!ship || !route) return false;
 
   if (ship.status !== "DOCKED") {
-    statusMessage = `INVALID: ${ship.id} IS NOT DOCKED`;
+    score = Math.max(0, score - 25);
+    statusMessage = `INVALID (-25 PTS): ${ship.id} IS NOT DOCKED`;
     updateHUD();
     return false;
   }
 
   if (ship.fuel < route.fuelCost) {
-    statusMessage = `INVALID: ${ship.id} NEEDS ${route.fuelCost} FUEL FOR ${route.name}`;
+    score = Math.max(0, score - 25);
+    statusMessage = `INVALID (-25 PTS): ${ship.id} NEEDS ${route.fuelCost} FUEL`;
     updateHUD();
     return false;
   }
@@ -483,10 +487,13 @@ function updateShips() {
         ship.status = "ARRIVED";
         deliveries += 1;
         credits += route.reward;
+        const fuelBonus = ship.fuel * 2;
+        const earnedPoints = 100 + fuelBonus;
+        score += earnedPoints;
         statusMessage =
-          deliveries >= ships.length
-            ? "LEVEL 1 COMPLETE! ALL DELIVERIES DONE"
-            : `${ship.id} DELIVERED TO ${route.name} (+$${route.reward})`;
+          deliveries >= requiredDeliveries
+            ? `LEVEL ${currentLevel} COMPLETE! (+${earnedPoints} PTS)`
+            : `${ship.id} DELIVERED (+${earnedPoints} PTS, +$${route.reward})`;
       }
     } else {
       ship.x += (dx / dist) * ship.speed;
@@ -560,6 +567,9 @@ function animate(now = performance.now()) {
 }
 
 function updateHUD() {
+  if (hudScore) {
+    hudScore.textContent = score.toLocaleString();
+  }
   if (hudCredits) {
     hudCredits.textContent = `$${credits.toLocaleString()}`;
   }
@@ -712,7 +722,7 @@ function drawVictoryScreen() {
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "16px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Deliveries Completed: ${deliveries}`, canvas.width / 2, boxY + 105);
+  ctx.fillText(`Deliveries: ${deliveries}  |  Score: ${score.toLocaleString()}`, canvas.width / 2, boxY + 105);
   ctx.fillText(`Total Credits: $${credits.toLocaleString()}`, canvas.width / 2, boxY + 135);
 
   ctx.fillStyle = "#94a3b8";
