@@ -4,6 +4,7 @@ const ctx = canvas.getContext("2d");
 const hudCredits = document.getElementById("hudCredits");
 const hudDeliveries = document.getElementById("hudDeliveries");
 const hudShips = document.getElementById("hudShips");
+const hudTimer = document.getElementById("hudTimer");
 const hudStatus = document.getElementById("hudStatus");
 const infoShipId = document.getElementById("infoShipId");
 const infoShipStatus = document.getElementById("infoShipStatus");
@@ -77,6 +78,9 @@ let deliveries = 0;
 let currentLevel = 1;
 let requiredDeliveries = 3;
 let blockers = [];
+let timeRemaining = null;
+let levelFailed = false;
+let lastFrameTime = null;
 
 const ships = [
   { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
@@ -338,6 +342,9 @@ function assignShipToRoute(ship, route) {
 function loadLevel(level) {
   currentLevel = level;
   deliveries = 0;
+  levelFailed = false;
+  lastFrameTime = performance.now();
+  timeRemaining = level === 1 ? null : 60;
   statusMessage = level === 1 ? "LEVEL 1: TRAINING" : "LEVEL 2: AVOID MOVING HAZARDS";
 
   if (level === 2) {
@@ -519,12 +526,33 @@ function drawBlockers() {
   });
 }
 
-function animate() {
-  const anyInTransit = updateShips();
-  updateBlockers();
+function updateTimer(now) {
+  if (timeRemaining === null || levelFailed || deliveries >= requiredDeliveries) return;
+
+  if (lastFrameTime === null) {
+    lastFrameTime = now;
+    return;
+  }
+
+  const dt = (now - lastFrameTime) / 1000;
+  lastFrameTime = now;
+  timeRemaining = Math.max(0, timeRemaining - dt);
+
+  if (timeRemaining <= 0) {
+    levelFailed = true;
+    statusMessage = "TIME UP! LEVEL FAILED";
+  }
+}
+
+function animate(now = performance.now()) {
+  updateTimer(now);
+  const anyInTransit = !levelFailed ? updateShips() : false;
+  if (!levelFailed) {
+    updateBlockers();
+  }
   render();
 
-  if (anyInTransit || blockers.length > 0) {
+  if (!levelFailed && (anyInTransit || blockers.length > 0 || timeRemaining !== null)) {
     requestAnimationFrame(animate);
   } else {
     animationRunning = false;
@@ -540,6 +568,10 @@ function updateHUD() {
   }
   if (hudShips) {
     hudShips.textContent = ships.length;
+  }
+  if (hudTimer) {
+    hudTimer.textContent = timeRemaining === null ? "--" : `${Math.ceil(timeRemaining)}s`;
+    hudTimer.style.color = timeRemaining !== null && timeRemaining <= 10 ? "#ef4444" : "#f1f5f9";
   }
   if (hudStatus) {
     if (statusMessage) {
@@ -573,6 +605,11 @@ function getCanvasCoords(event) {
 
 canvas.addEventListener("click", (event) => {
   const { x, y } = getCanvasCoords(event);
+
+  if (levelFailed) {
+    loadLevel(currentLevel);
+    return;
+  }
 
   if (deliveries >= requiredDeliveries && currentLevel === 1) {
     loadLevel(2);
@@ -686,6 +723,42 @@ function drawVictoryScreen() {
   ctx.restore();
 }
 
+function drawFailureScreen() {
+  if (!levelFailed) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(6, 19, 31, 0.78)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const boxW = 420;
+  const boxH = 190;
+  const boxX = (canvas.width - boxW) / 2;
+  const boxY = (canvas.height - boxH) / 2;
+
+  ctx.fillStyle = "#1e1b2e";
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = "#ef4444";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ef4444";
+  ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("TIME UP!", canvas.width / 2, boxY + 58);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "16px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Deliveries: ${deliveries}/${requiredDeliveries}`, canvas.width / 2, boxY + 102);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "13px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Click anywhere to retry this level.", canvas.width / 2, boxY + 150);
+  ctx.restore();
+}
+
 function render() {
   drawOcean();
   drawRoutes();
@@ -695,6 +768,7 @@ function render() {
   drawShips();
   drawInstructions();
   drawVictoryScreen();
+  drawFailureScreen();
   updateHUD();
 }
 
