@@ -521,6 +521,43 @@ function drawInstructions() {
   ctx.restore();
 }
 
+function drawVictoryScreen() {
+  if (deliveries < ships.length) return;
+
+  ctx.save();
+  ctx.fillStyle = "rgba(6, 19, 31, 0.72)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const boxW = 420;
+  const boxH = 200;
+  const boxX = (canvas.width - boxW) / 2;
+  const boxY = (canvas.height - boxH) / 2;
+
+  ctx.fillStyle = "#0f2942";
+  ctx.beginPath();
+  ctx.roundRect(boxX, boxY, boxW, boxH, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = "#22c55e";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#22c55e";
+  ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("LEVEL 1 COMPLETE!", canvas.width / 2, boxY + 58);
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "16px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Deliveries Completed: ${deliveries}`, canvas.width / 2, boxY + 105);
+  ctx.fillText(`Total Credits: $${credits.toLocaleString()}`, canvas.width / 2, boxY + 135);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "13px system-ui, -apple-system, sans-serif";
+  ctx.fillText("All fleet logistics objectives achieved.", canvas.width / 2, boxY + 172);
+  ctx.restore();
+}
+
 function render() {
   drawOcean();
   drawRoutes();
@@ -528,6 +565,7 @@ function render() {
   drawDestinations();
   drawShips();
   drawInstructions();
+  drawVictoryScreen();
   updateHUD();
 }
 
