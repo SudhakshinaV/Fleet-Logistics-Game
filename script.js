@@ -24,6 +24,7 @@ const routes = [
     destinationId: "alpha",
     name: "PORT ALPHA",
     color: "#22c55e",
+    fuelCost: 45,
     points: [
       { x: 175, y: 180 },
       { x: 460, y: 120 },
@@ -35,6 +36,7 @@ const routes = [
     destinationId: "beta",
     name: "PORT BETA",
     color: "#f59e0b",
+    fuelCost: 35,
     points: [
       { x: 175, y: 280 },
       { x: 480, y: 280 },
@@ -46,6 +48,7 @@ const routes = [
     destinationId: "gamma",
     name: "PORT GAMMA",
     color: "#a855f7",
+    fuelCost: 70,
     points: [
       { x: 175, y: 380 },
       { x: 460, y: 440 },
@@ -55,11 +58,12 @@ const routes = [
 ];
 
 let selectedRouteId = routes[0].id;
+let statusMessage = null;
 
 const ships = [
-  { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED" },
-  { id: "SHIP-02", x: 148, y: 280, width: 46, height: 22, color: "#fb923c", status: "DOCKED" },
-  { id: "SHIP-03", x: 148, y: 380, width: 46, height: 22, color: "#34d399", status: "DOCKED" }
+  { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100 },
+  { id: "SHIP-02", x: 148, y: 280, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 60, maxFuel: 100 },
+  { id: "SHIP-03", x: 148, y: 380, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 30, maxFuel: 100 }
 ];
 
 function drawOcean() {
@@ -172,6 +176,19 @@ function drawRoutes() {
       }
     });
 
+    // Route fuel cost label at midpoint
+    const mid = route.points[1];
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.fillRect(mid.x - 32, mid.y - 22, 64, 18);
+    ctx.strokeStyle = route.color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(mid.x - 32, mid.y - 22, 64, 18);
+
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 10px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`FUEL: ${route.fuelCost}`, mid.x, mid.y - 9);
+
     ctx.restore();
   });
 }
@@ -239,6 +256,21 @@ function drawShip(ship) {
   ctx.textAlign = "center";
   ctx.fillText(ship.id, 0, -halfH - 6);
 
+  // Fuel bar below ship
+  const barWidth = 44;
+  const barHeight = 5;
+  const fuelRatio = Math.max(0, Math.min(1, ship.fuel / ship.maxFuel));
+  const fuelColor = fuelRatio > 0.5 ? "#22c55e" : fuelRatio > 0.25 ? "#f59e0b" : "#ef4444";
+
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(-barWidth / 2, halfH + 5, barWidth, barHeight);
+  ctx.fillStyle = fuelColor;
+  ctx.fillRect(-barWidth / 2, halfH + 5, barWidth * fuelRatio, barHeight);
+
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "9px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`${ship.fuel}/${ship.maxFuel}`, 0, halfH + 20);
+
   ctx.restore();
 }
 
@@ -246,13 +278,34 @@ function drawShips() {
   ships.forEach(drawShip);
 }
 
+function canDispatchShip(ship, route) {
+  return ship.status === "DOCKED" && ship.fuel >= route.fuelCost;
+}
+
+function dispatchShip(ship, route) {
+  if (!canDispatchShip(ship, route)) {
+    statusMessage = `LOW FUEL: ${ship.id} NEEDS ${route.fuelCost}`;
+    updateHUD();
+    return false;
+  }
+
+  ship.fuel -= route.fuelCost;
+  statusMessage = `${ship.id} READY FOR ${route.name} (-${route.fuelCost} FUEL)`;
+  render();
+  return true;
+}
+
 function updateHUD() {
   if (hudShips) {
     hudShips.textContent = ships.length;
   }
   if (hudStatus) {
-    const activeRoute = routes.find((r) => r.id === selectedRouteId);
-    hudStatus.textContent = activeRoute ? `ROUTE: ${activeRoute.name}` : "READY";
+    if (statusMessage) {
+      hudStatus.textContent = statusMessage;
+    } else {
+      const activeRoute = routes.find((r) => r.id === selectedRouteId);
+      hudStatus.textContent = activeRoute ? `ROUTE: ${activeRoute.name}` : "READY";
+    }
   }
 }
 
@@ -278,7 +331,25 @@ canvas.addEventListener("click", (event) => {
     const matchingRoute = routes.find((r) => r.destinationId === clickedDest.id);
     if (matchingRoute) {
       selectedRouteId = matchingRoute.id;
+      statusMessage = null;
       render();
+    }
+    return;
+  }
+
+  // Check if user clicked on a ship to test dispatch fuel check
+  const clickedShip = ships.find(
+    (s) =>
+      x >= s.x - s.width / 2 &&
+      x <= s.x + s.width / 2 &&
+      y >= s.y - s.height / 2 &&
+      y <= s.y + s.height / 2
+  );
+
+  if (clickedShip) {
+    const activeRoute = routes.find((r) => r.id === selectedRouteId);
+    if (activeRoute) {
+      dispatchShip(clickedShip, activeRoute);
     }
   }
 });
