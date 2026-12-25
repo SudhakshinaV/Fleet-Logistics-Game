@@ -387,7 +387,10 @@ function updateShips() {
         ship.status = "ARRIVED";
         deliveries += 1;
         credits += route.reward;
-        statusMessage = `${ship.id} DELIVERED TO ${route.name} (+$${route.reward})`;
+        statusMessage =
+          deliveries >= ships.length
+            ? "LEVEL 1 COMPLETE! ALL DELIVERIES DONE"
+            : `${ship.id} DELIVERED TO ${route.name} (+$${route.reward})`;
       }
     } else {
       ship.x += (dx / dist) * ship.speed;
@@ -499,12 +502,32 @@ if (dispatchBtn) {
   });
 }
 
+function drawInstructions() {
+  ctx.save();
+  ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+  ctx.fillRect(160, 14, 620, 28);
+  ctx.strokeStyle = "#334155";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(160, 14, 620, 28);
+
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "12px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    "LEVEL 1 (TRAINING):  1. Click a Ship   →   2. Click a Destination Port   →   3. Click DISPATCH SHIP",
+    470,
+    32
+  );
+  ctx.restore();
+}
+
 function render() {
   drawOcean();
   drawRoutes();
   drawHomePort();
   drawDestinations();
   drawShips();
+  drawInstructions();
   updateHUD();
 }
 
