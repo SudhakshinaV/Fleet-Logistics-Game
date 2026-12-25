@@ -353,7 +353,28 @@ function loadLevel(level) {
   timeRemaining = level === 1 ? null : 60;
   statusMessage = level === 1 ? "LEVEL 1: TRAINING" : "LEVEL 2: AVOID MOVING HAZARDS";
 
-  if (level === 2) {
+  if (level === 1) {
+    requiredDeliveries = 3;
+    blockers = [];
+    score = 0;
+    credits = 1000;
+
+    const deltaDestIdx = destinations.findIndex((d) => d.id === "delta");
+    if (deltaDestIdx !== -1) destinations.splice(deltaDestIdx, 1);
+
+    const deltaRouteIdx = routes.findIndex((r) => r.id === "route-delta");
+    if (deltaRouteIdx !== -1) routes.splice(deltaRouteIdx, 1);
+
+    ships.length = 0;
+    ships.push(
+      { id: "SHIP-01", x: 148, y: 180, width: 46, height: 22, color: "#38bdf8", status: "DOCKED", fuel: 100, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-02", x: 148, y: 280, width: 46, height: 22, color: "#fb923c", status: "DOCKED", fuel: 60, maxFuel: 100, assignedRouteId: null },
+      { id: "SHIP-03", x: 148, y: 380, width: 46, height: 22, color: "#34d399", status: "DOCKED", fuel: 30, maxFuel: 100, assignedRouteId: null }
+    );
+
+    selectedShipId = "SHIP-01";
+    selectedRouteId = routes[0].id;
+  } else if (level === 2) {
     requiredDeliveries = 4;
 
     if (!destinations.find((d) => d.id === "delta")) {
@@ -630,8 +651,8 @@ canvas.addEventListener("click", (event) => {
     return;
   }
 
-  if (deliveries >= requiredDeliveries && currentLevel === 1) {
-    loadLevel(2);
+  if (deliveries >= requiredDeliveries) {
+    loadLevel(currentLevel === 1 ? 2 : 1);
     return;
   }
 
@@ -727,17 +748,21 @@ function drawVictoryScreen() {
   ctx.fillStyle = "#22c55e";
   ctx.font = "bold 28px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("LEVEL 1 COMPLETE!", canvas.width / 2, boxY + 58);
+  ctx.fillText(
+    currentLevel === 1 ? "LEVEL 1 COMPLETE!" : "ALL LEVELS COMPLETE!",
+    canvas.width / 2,
+    boxY + 58
+  );
 
   ctx.fillStyle = "#f8fafc";
   ctx.font = "16px system-ui, -apple-system, sans-serif";
-  ctx.fillText(`Deliveries: ${deliveries}  |  Score: ${score.toLocaleString()}`, canvas.width / 2, boxY + 105);
+  ctx.fillText(`Deliveries: ${deliveries}/${requiredDeliveries}  |  Score: ${score.toLocaleString()}`, canvas.width / 2, boxY + 105);
   ctx.fillText(`Total Credits: $${credits.toLocaleString()}`, canvas.width / 2, boxY + 135);
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "13px system-ui, -apple-system, sans-serif";
   ctx.fillText(
-    currentLevel === 1 ? "Click anywhere on this card to start Level 2!" : "All fleet logistics objectives achieved.",
+    currentLevel === 1 ? "Click anywhere to start Level 2!" : "Click anywhere to play again!",
     canvas.width / 2,
     boxY + 172
   );
