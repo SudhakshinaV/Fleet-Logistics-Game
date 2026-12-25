@@ -76,7 +76,99 @@ let selectedRouteId = routes[0].id;
 let selectedShipId = "SHIP-01";
 let statusMessage = null;
 let animationRunning = false;
+let audioCtx = null;
+
+function playSound(type) {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+    if (type === "select") {
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === "dispatch") {
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(480, now + 0.18);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (type === "deliver") {
+      osc.frequency.setValueAtTime(587, now);
+      osc.frequency.setValueAtTime(880, now + 0.1);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === "error") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+  } catch (_) {
+    // Ignore audio errors if blocked by browser autoplay policy
+  }
+}
+
 let credits = 1000;
+let audioCtx = null;
+
+function playSound(type) {
+  try {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    const now = audioCtx.currentTime;
+    if (type === "select") {
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === "dispatch") {
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(480, now + 0.18);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (type === "deliver") {
+      osc.frequency.setValueAtTime(587, now);
+      osc.frequency.setValueAtTime(880, now + 0.1);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === "error") {
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, now);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    }
+  } catch (_) {
+    // Ignore audio errors if blocked by browser autoplay policy
+  }
+}
+
 let credits = 1000;
 let score = 0;
 let deliveries = 0;
@@ -329,6 +421,7 @@ function assignShipToRoute(ship, route) {
   if (ship.status !== "DOCKED") {
     score = Math.max(0, score - 25);
     statusMessage = `INVALID (-25 PTS): ${ship.id} IS NOT DOCKED`;
+    playSound("error");
     updateHUD();
     return false;
   }
@@ -336,12 +429,14 @@ function assignShipToRoute(ship, route) {
   if (ship.fuel < route.fuelCost) {
     score = Math.max(0, score - 25);
     statusMessage = `INVALID (-25 PTS): ${ship.id} NEEDS ${route.fuelCost} FUEL`;
+    playSound("error");
     updateHUD();
     return false;
   }
 
   ship.assignedRouteId = route.id;
   statusMessage = `${ship.id} ASSIGNED TO ${route.name}`;
+  playSound("select");
   render();
   return true;
 }
@@ -449,6 +544,7 @@ function dispatchShip(ship, route) {
   ship.x = route.points[0].x;
   ship.y = route.points[0].y;
   statusMessage = `${ship.id} EN ROUTE TO ${route.name}`;
+  playSound("dispatch");
 
   if (!animationRunning) {
     animationRunning = true;
@@ -514,6 +610,7 @@ function updateShips() {
         const fuelBonus = ship.fuel * 2;
         const earnedPoints = 100 + fuelBonus;
         score += earnedPoints;
+        playSound("deliver");
         statusMessage =
           deliveries >= requiredDeliveries
             ? `LEVEL ${currentLevel} COMPLETE! (+${earnedPoints} PTS)`
